@@ -1,141 +1,52 @@
 # CraftHead-26.3 · Craft Heads
 
-**Language / 语言:** **English** | [简体中文](README.md)
+[简体中文](README.md) | **English**
 
-**Working version for Minecraft Java `26.3`** — write a player's name into a book, drop it on the ground together with a wither skeleton skull, and you get that player's head.
+Minecraft Java `26.3 – 26.4.1` datapack (unofficial). Set a written book's title to a player's name, drop it next to a wither skeleton skull, and get that player's head.
 
-> **This is NOT the original author's repository.**
-> Gameplay origin: **[zhangshenxing/CraftingPlusPlus](https://github.com/zhangshenxing/CraftingPlusPlus)** → [`other_datapacks/CraftHead`](https://github.com/zhangshenxing/CraftingPlusPlus/tree/master/other_datapacks/CraftHead)
-> Upstream datapack credited to **ruhuasiyu** (`§6合成头颅(1.14) by ruhuasiyu`, `pack_format: 4`).
-> This 26.3 version is maintained by [Pau1am](https://github.com/Pau1am) and is **unofficial**.
+> Gameplay origin: `other_datapacks/CraftHead` in [zhangshenxing/CraftingPlusPlus](https://github.com/zhangshenxing/CraftingPlusPlus) (credited to ruhuasiyu, 1.14, `pack_format: 4`). This repository is a clean reimplementation for 26.3 – 26.4.1 maintained by [Pau1am](https://github.com/Pau1am). Unofficial and not affiliated with the original author.
 
----
+## Features
 
-## How to use
+- **Crafting**: sign a book and quill with the target player ID as its **title**, drop it within 1.5 blocks of a wither skeleton skull, and obtain a `minecraft:player_head` with `minecraft:profile`.
+- **Stack-safe consumption**: consumes only 1 skull and 1 written book per craft instead of clearing entire stacks.
+- **Failure guard**: books without `written_book_content.title.raw` or titles that cause summon failure (such as unescaped quotes) do not consume ingredients.
+- **Low overhead**: scans from dropped written books with `if items`, avoiding full NBT serialization across all dropped items.
+- **Feedback**: plays anvil sound and soul fire flame particles on craft, plus a green load message on `/reload`.
 
-1. Take a **book and quill** and set its title to the **target player's game ID**;
-2. **Sign** it (written book);
-3. Drop the book and a **wither skeleton skull** on the ground close to each other;
-4. The skull turns into that **player's head**.
-
----
-
-## Why the upstream version cannot be used on 26.3
-
-Upstream `CraftHead` is from the **1.14 era** (`pack_format: 4`). The problem is not just stale metadata — the entire item-data syntax it relies on was **removed in 1.20.5+**:
-
-| Layer | Upstream CraftHead (1.14) | 26.3 |
-|---|---|---|
-| Metadata | `pack_format: 4` | needs `min_format` / `max_format` = `121` |
-| Function dir | `data/cpp/functions/` | renamed to `data/<ns>/function/` |
-| Tag dir | `data/minecraft/tags/functions/` | renamed to `data/minecraft/tags/function/` |
-| Read book title | `Item.tag.title` (NBT) | `Item.components."minecraft:written_book_content".title` |
-| Spawn a specific player head | `tag:{SkullOwner:"name"}` (NBT string) | `components:{"minecraft:profile":"name"}` |
-
-`SkullOwner` and `Item.tag`-style NBT paths were replaced wholesale by the **item component** refactor in 1.20.5, with **no compatibility layer**. So this cannot be ported by editing a few fields — it has to be **reimplemented for 26.3**.
-
----
-
-## Implementation notes (26.3)
-
-| File | Purpose |
-|---|---|
-| `data/minecraft/tags/function/tick.json` | hooks `minecraft:tick` |
-| `data/minecraft/tags/function/load.json` | hooks `minecraft:load` |
-| `data/skullcraft/function/load.mcfunction` | broadcasts a load message to all players |
-| `data/skullcraft/function/tick.mcfunction` | iterates every **wither skeleton skull** item entity, hands off to `check_pair` |
-| `data/skullcraft/function/check_pair.mcfunction` | looks for a **written book** within 1.5 blocks, then passes the title down via a **datapack macro** |
-| `data/skullcraft/function/read_book.mcfunction` | extracts the plain text of the title (`title.raw`) |
-| `data/skullcraft/function/do_merge.mcfunction` | spawns the matching player head, plays anvil sound + soul fire particles, consumes inputs |
-
-Key techniques:
-
-- **Datapack macros**: `$function skullcraft:read_book with entity @s Item.components."minecraft:written_book_content".title` — uses `$(raw)` to pass the book title as a function parameter. This capability only exists since 1.20.2; it did not exist in the 1.14 era at all.
-- **Entity tagging to prevent re-entry**: a temporary `skullcraft.skull_here` tag stops the same pair of inputs from being processed repeatedly within a tick, and guarantees that exactly *this* skull is removed after merging.
-- **Player head resolution**: the `minecraft:profile` component takes a player ID string and the server resolves the skin (upstream used the old NBT string form).
-- Adds **anvil sound + soul fire particles** as feedback (upstream had none).
-
----
-
-## Differences from upstream
-
-| | Upstream CraftHead (1.14) | This version (26.3) |
-|---|---|---|
-| Metadata | `pack_format: 4` | `min_format` / `max_format` = `121` |
-| Namespace | `cpp` | `skullcraft` |
-| Function count | 2 (`head/make`, `head/tick`) | 5 (`load` / `tick` / `check_pair` / `read_book` / `do_merge`) |
-| Function dir | `functions/` | `function/` |
-| Reading title | `Item.tag.title` (NBT) | `written_book_content.title.raw` (component + macro) |
-| Spawning head | `tag:{SkullOwner:"name"}` | `components:{"minecraft:profile":"name"}` |
-| Feedback | none | anvil sound + soul fire particles |
-| Load message | none | yes (`tellraw`) |
-| Trigger scope | any written book by `nbt` match | skull-centric, book within 1.5 blocks, entity tag guard |
-
-> The gameplay rule is unchanged: **written book title = target player ID**, paired with a wither skeleton skull.
-
----
+Difference from related projects: this pack reads the book **title** and crafts by **dropping items on the ground**; the Fabric mod [Gu-ZT/CraftingHead](https://github.com/Gu-ZT/CraftingHead) uses an anvil and reads the **first page body**.
 
 ## Installation
 
-1. Download `CraftHead-26.3-v1.0.zip` from [Releases](../../releases);
-2. Drop it into `saves/<world>/datapacks/` (or `<server root>/world/datapacks/` on a server);
-3. Run `/reload` in game, or verify with `datapack list`.
+1. Download `CraftHead-26.3-v*.zip` from [Releases](../../releases);
+2. Place it in `saves/<world>/datapacks/` (or `<server root>/world/datapacks/`);
+3. Run `/reload` or confirm with `datapack list`.
 
-On success every player sees a green message:
+When enabled, all players see:
 
-```
+```text
 [SkullCraft] 已加载：凋零骷髅头 + 署名成书 = 玩家头颅
 ```
 
----
+## Compatibility
 
-## Verification
+| Item | Value |
+|---|---|
+| Minecraft Java | `26.3 – 26.4.1` (tested on standalone 26.3 and 26.4.1 servers) |
+| Data pack format | `min_format: 121`, `max_format: 129` |
+| Namespace | `skullcraft` |
+| Dependencies | None |
 
-Verified on a **standalone vanilla 26.3 test server**:
+## Notes
 
-- Cold start: **zero errors, zero warnings**; shows as enabled in `datapack list`;
-- `skullcraft:load` / `tick` / `check_pair` / `read_book` / `do_merge` — **all 5 functions parse and run**;
-- Macro argument chain works: `read_book` correctly reads `title.raw` from the book component;
-- The produced `minecraft:player_head` carries the correct `minecraft:profile` component (i.e. whoever's ID you wrote is whose head you get).
+- Requires a **written book** (`minecraft:written_book`); unsigned book and quill items do not trigger crafting.
+- No compatibility with 1.14 NBT paths.
+- See [CHANGELOG.md](CHANGELOG.md) for the latest release notes and [GitHub Releases](../../releases) for full history.
 
----
+## License & Credits
 
-## License & credits
+All implementation files under [`datapack/`](datapack) are released under the [MIT License](LICENSE) (included inside the zip).
 
-The datapack implementation in this repository — i.e. everything under
-[`datapack/`](datapack) (`pack.mcmeta` and `data/skullcraft/**`) — is released
-under the **MIT License**, see [LICENSE](LICENSE).
-
-- **Gameplay and concept** originate from `CraftHead` by [ruhuasiyu](https://github.com/zhangshenxing/CraftingPlusPlus/tree/master/other_datapacks/CraftHead), distributed via the [zhangshenxing/CraftingPlusPlus](https://github.com/zhangshenxing/CraftingPlusPlus) collection. The upstream repository **declares no open-source license**.
-- The 26.3 implementation here (the 5 files under the `skullcraft` namespace) shares **no code** with the 1.14 original — the NBT syntax upstream depends on no longer exists in 26.3, making this a from-scratch reimplementation targeting 26.3. The implementation can therefore be licensed independently.
-- **If the original author wants this taken down, renamed, or taken over, contact me and I will act immediately.**
-
----
-
-## Related implementations
-
-Other projects that also turn "wither skeleton skull + book with a player ID" into a player head, but with a **different interaction**:
-
-| Project | Form | Interaction | Target |
-|---|---|---|---|
-| This repo | datapack | drop both on the **ground** next to each other | 26.3 |
-| [Gu-ZT/**CraftingHead**](https://github.com/Gu-ZT/CraftingHead) (Gugle) | Fabric **mod** | use an **anvil**: skull + written book, costs 1 XP level | 26.2 |
-| [CraftingPlusPlus / CraftHead](https://github.com/zhangshenxing/CraftingPlusPlus/tree/master/other_datapacks/CraftHead) (ruhuasiyu) | datapack | drop both on the **ground** (1.14, no longer runs on 26.3) | 1.14 |
-
-> Note: this pack reads the book's **title**, not its pages — that is the original CraftHead behaviour.
-> `Gu-ZT/CraftingHead` instead requires the ID on the **first page body**, so the two are easy to confuse.
-
----
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md).
-
----
-
-## Links
-
-- Upstream collection: https://github.com/zhangshenxing/CraftingPlusPlus
-- Upstream CraftHead folder: https://github.com/zhangshenxing/CraftingPlusPlus/tree/master/other_datapacks/CraftHead
-- Related mod (anvil-based): https://github.com/Gu-ZT/CraftingHead
-- 26.3 version (this repo): https://github.com/Pau1am/CraftHead-26.3
+- Concept and gameplay originate from `CraftHead` by ruhuasiyu (upstream declares no open-source license).
+- The functions here are reimplemented for 26.3 – 26.4.1 with no code reused from the 1.14 original.
+- If the original author requests removal, renaming, or takeover, contact the maintainer.
