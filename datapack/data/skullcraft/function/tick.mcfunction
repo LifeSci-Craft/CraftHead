@@ -1,3 +1,3 @@
-# 每 tick 遍历所有"凋零骷髅头"掉落物实体
-# tag 过滤：避免重复触发同一个实体
-execute as @e[type=item,nbt={Item:{id:"minecraft:wither_skeleton_skull"}}] at @s run function skullcraft:check_pair
+# 每 tick 扫描地面"署名成书"（生存服中成书掉落物远少于凋灵骷髅头农场产物）
+# 先用 if items 过滤物品类型，避免对所有掉落物序列化完整 NBT
+execute as @e[type=item] if items entity @s contents minecraft:written_book if data entity @s Item.components."minecraft:written_book_content".title.raw at @s run function skullcraft:check_pair
