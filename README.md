@@ -18,7 +18,7 @@ Minecraft Java `26.3 – 26.4.1` 数据包（非官方）。把目标玩家 ID �
 
 ## 安装
 
-1. 从 [Releases](../../releases) 下载 `CraftHead-*-v*.zip`；
+1. 从 [Releases](../../releases) 下载 `CraftHead-v*.zip`；
 2. 放进存档的 `saves/<世界名>/datapacks/`（服务端为 `<服务端根目录>/world/datapacks/`）；
 3. 进入游戏执行 `/reload`，或用 `datapack list` 确认已启用。
 

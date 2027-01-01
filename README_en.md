@@ -18,7 +18,7 @@ Difference from related projects: this pack reads the book **title** and crafts 
 
 ## Installation
 
-1. Download `CraftHead-*-v*.zip` from [Releases](../../releases);
+1. Download `CraftHead-v*.zip` from [Releases](../../releases);
 2. Place it in `saves/<world>/datapacks/` (or `<server root>/world/datapacks/`);
 3. Run `/reload` or confirm with `datapack list`.
 
